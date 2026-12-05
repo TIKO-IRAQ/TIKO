@@ -77,7 +77,7 @@ async function start(){
  await refresh(true);
  clearInterval(timer);timer=setInterval(function(){refresh();},30000);
 }
-function setTab(t){tab=t;draw();}
+function setTab(t){tab=t;draw(true);}
 async function refresh(first){
  try{
   var a=await api("/rest/v1/orders?select=*&order=created_at.desc&limit=200");
@@ -90,12 +90,18 @@ async function refresh(first){
   draw();
  }catch(e){}
 }
-function draw(){
+function draw(force){
  if(!$("main"))return;
  $("t1").className=tab==="orders"?"on":"";$("t2").className=tab==="products"?"on":"";
  var newc=orders.filter(function(o){return o.status==="new";}).length;
  $("t1").textContent="الطلبات"+(newc?" ("+newc+" جديد)":"");
- tab==="orders"?drawOrders():drawProducts();
+ if(tab==="orders"){
+  var ae=document.activeElement;
+  if(!force&&ae&&$("main").contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;
+  drawOrders();
+ }else{
+  if(force||!$("pn"))drawProducts();else drawPList();
+ }
 }
 function drawOrders(){
  if(!orders.length){$("main").innerHTML='<p class="mut">لا توجد طلبات بعد.</p>';return;}
@@ -116,11 +122,15 @@ async function patch(table,id,body){
 async function setStatus(id,v){if(await patch("orders",id,{status:v}))refresh();}
 async function setTrack(id,v){await patch("orders",id,{tracking_no:v.trim()||null});}
 function drawProducts(){
- var h='<div class="card"><h3 style="margin-bottom:10px">إضافة منتج</h3><div class="f"><input id="pn" placeholder="اسم المنتج / الهاتف"><select id="pt" onchange="typeChg()"><option value="acc">إكسسوار</option><option value="phone">هاتف</option></select><select id="pc">'+CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("")+'</select><input id="pb" list="bl" placeholder="الماركة (مثل آيفون)" style="display:none"><datalist id="bl">'+BRANDS.map(function(b){return '<option value="'+esc(b)+'">';}).join("")+'</datalist><input id="pd" placeholder="مواصفات مختصرة (مثل 256GB - جديد)" style="grid-column:1/-1"><input id="pp" type="number" min="0" placeholder="السعر (د.ع)"><input id="pe" placeholder="إيموجي (مثل 📱)"><label class="mut" style="grid-column:1/-1">📷 صور المنتج (يمكن اختيار عدة صور)</label><input id="pimg" type="file" accept="image/*" multiple style="grid-column:1/-1"><label class="mut" style="grid-column:1/-1">🎬 فيديوهات المنتج (الحد الأقصى 50MB للفيديو)</label><input id="pvid" type="file" accept="video/*" multiple style="grid-column:1/-1"><textarea id="psp" rows="5" placeholder="المواصفات الكاملة (الشاشة، المعالج، الذاكرة، الكاميرا، البطارية، الضمان...)" style="grid-column:1/-1"></textarea></div><button class="btn" style="margin-top:10px;width:100%" id="addb" onclick="addProduct()">+ إضافة</button><p class="err" id="pe2"></p></div><div class="card">';
+ var h='<div class="card"><h3 style="margin-bottom:10px">إضافة منتج</h3><div class="f"><input id="pn" placeholder="اسم المنتج / الهاتف"><select id="pt" onchange="typeChg()"><option value="acc">إكسسوار</option><option value="phone">هاتف</option></select><select id="pc">'+CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("")+'</select><input id="pb" list="bl" placeholder="الماركة (مثل آيفون)" style="display:none"><datalist id="bl">'+BRANDS.map(function(b){return '<option value="'+esc(b)+'">';}).join("")+'</datalist><input id="pd" placeholder="مواصفات مختصرة (مثل 256GB - جديد)" style="grid-column:1/-1"><input id="pp" type="number" min="0" placeholder="السعر (د.ع)"><input id="pe" placeholder="إيموجي (مثل 📱)"><label class="mut" style="grid-column:1/-1">📷 صور المنتج (يمكن اختيار عدة صور)</label><input id="pimg" type="file" accept="image/*" multiple style="grid-column:1/-1"><label class="mut" style="grid-column:1/-1">🎬 فيديوهات المنتج (الحد الأقصى 50MB للفيديو)</label><input id="pvid" type="file" accept="video/*" multiple style="grid-column:1/-1"><textarea id="psp" rows="5" placeholder="المواصفات الكاملة (الشاشة، المعالج، الذاكرة، الكاميرا، البطارية، الضمان...)" style="grid-column:1/-1"></textarea></div><button class="btn" style="margin-top:10px;width:100%" id="addb" onclick="addProduct()">+ إضافة</button><p class="err" id="pe2"></p></div><div class="card" id="plist"></div>';
+ $("main").innerHTML=h;drawPList();
+}
+function drawPList(){
+ var h="";
  h+=products.length?products.map(function(p){
   return '<div class="pr"><span>'+esc(p.emoji||"📦")+' '+esc(p.name)+(p.brand?' <small class="mut">('+esc(p.brand)+')</small>':'')+' <small class="mut">🖼'+((p.images||[]).length)+' 🎬'+((p.videos||[]).length)+'</small>'+(p.active?"":' <small class="mut">(مخفي)</small>')+'</span><input type="number" value="'+p.price+'" onchange="setPrice('+p.id+',this.value)"><button class="btn gr" onclick="toggle('+p.id+','+(!p.active)+')">'+(p.active?"إخفاء":"إظهار")+'</button><button class="btn red" onclick="delProduct('+p.id+')">حذف</button></div>';
  }).join(""):'<p class="mut">لا توجد منتجات.</p>';
- $("main").innerHTML=h+'</div>';
+ $("plist").innerHTML=h;
 }
 function typeChg(){var ph=$("pt").value==="phone";$("pc").style.display=ph?"none":"";$("pb").style.display=ph?"":"none";}
 function shrink(file){return new Promise(function(res){var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var k=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){URL.revokeObjectURL(u);res(b||file);},"image/jpeg",0.85);};img.onerror=function(){res(file);};img.src=u;});}
@@ -146,7 +156,7 @@ async function addProduct(){
   msg.textContent="جارٍ حفظ المنتج…";
   var r=await api("/rest/v1/products",{method:"POST",body:JSON.stringify({name:n,category:ph?"هواتف":$("pc").value,brand:ph?br:null,description:$("pd").value.trim()||null,specs:$("psp").value.trim()||null,price:p,emoji:$("pe").value.trim()||"📦",image_url:iu[0]||null,images:iu,videos:vu}),headers:{Prefer:"return=minimal"}});
   if(!r.ok)throw new Error("تعذّر حفظ المنتج");
-  await refresh();
+  await refresh();draw(true);
  }catch(e){msg.textContent=(e&&e.message)||"تعذّرت الإضافة.";btn.disabled=false;}
 }
 async function setPrice(id,v){var p=parseInt(v,10);if(!isNaN(p)&&p>=0&&await patch("products",id,{price:p}))refresh();}
