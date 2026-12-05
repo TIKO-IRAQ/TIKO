@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>إدارة تيكو Tiko</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#14161f;--mut:#6b7280;--pri:#4f46e5;--bd:#e5e7eb;--ok:#16a34a;--bad:#dc2626;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#1a1d27;--text:#f3f4f6;--mut:#9ca3af;--pri:#818cf8;--bd:#2b3040;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Tajawal',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button{font-family:inherit;cursor:pointer}
+header{background:var(--card);border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;padding:12px 16px;position:sticky;top:0;z-index:5}
+.wrap{max-width:900px;margin:auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;border:1px solid var(--bd);background:var(--card);color:var(--text);border-radius:12px;padding:10px;font-weight:700}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--text);font-family:inherit;font-size:14px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:0;background:var(--pri);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700}
+.btn.red{background:var(--bad)}.btn.gr{background:var(--bd);color:var(--text)}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.badge{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;background:var(--bd)}
+.badge.new{background:#fde68a;color:#78350f}
+.it{font-size:13px;color:var(--mut);margin:6px 0;line-height:1.8}
+.pr{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.pr span{flex:1}.pr input{width:90px;padding:6px}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.login{max-width:360px;margin:60px auto}
+.login input{margin-bottom:10px}
+.mut{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var SB_URL="https://vtojvpbdiqeyywuchpgl.supabase.co";
+var SB_KEY="sb_publishable_BxoatqAra36IpTLcIlyN5Q_khn0nAS9";
+var CATS=["كفرات","لاصقات شاشة","شواحن وكيبلات","سماعات","ملحقات"];
+var BRANDS=["آيفون","سامسونج","ريلمي","شاومي","هواوي","أوبو","فيفو","هونر","إنفينكس","تكنو","نوكيا","جوجل بيكسل","ون بلس","موتورولا"];
+var STAT={new:"جديد",confirmed:"مؤكد",shipped:"تم التسليم لشركة التوصيل",delivered:"تم التسليم للزبون",cancelled:"ملغي"};
+var S=null,tab="orders",orders=[],products=[],timer=null,known=0;
+try{S=JSON.parse(localStorage.getItem("adm")||"null");}catch(e){}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fmt(n){return Number(n).toLocaleString("ar-IQ")+" د.ع";}
+function $(i){return document.getElementById(i);}
+function store(){try{localStorage.setItem("adm",JSON.stringify(S));}catch(e){}}
+async function auth(body,grant){
+ var r=await fetch(SB_URL+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(!r.ok)throw 0;return r.json();
+}
+async function api(path,opt,retry){
+ opt=opt||{};opt.headers=Object.assign({apikey:SB_KEY,Authorization:"Bearer "+S.access_token,"Content-Type":"application/json"},opt.headers||{});
+ var r=await fetch(SB_URL+path,opt);
+ if(r.status===401&&!retry&&S.refresh_token){
+  try{S=await auth({refresh_token:S.refresh_token},"refresh_token");store();return api(path,opt,true);}catch(e){logout();throw e;}
+ }
+ return r;
+}
+function logout(){S=null;try{localStorage.removeItem("adm");}catch(e){}clearInterval(timer);login();}
+function login(msg){
+ $("app").innerHTML='<div class="card login"><h2 style="margin-bottom:14px">🔐 دخول الإدارة</h2><input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button class="btn" style="width:100%" onclick="doLogin()">دخول</button><p class="err" id="le">'+esc(msg||"")+'</p></div>';
+}
+async function doLogin(){
+ try{
+  S=await auth({email:$("em").value.trim(),password:$("pw").value},"password");store();
+  var t=await api("/rest/v1/orders?select=id&limit=1");
+  if(!t.ok)throw 1;
+  start();
+ }catch(e){S=null;login("البريد أو كلمة المرور غير صحيحة، أو الحساب ليس مسجّلًا كمدير.");}
+}
+async function start(){
+ $("app").innerHTML='<header><b>⚙️ إدارة تيكو Tiko</b><span><button class="btn gr" onclick="refresh()">تحديث</button> <button class="btn gr" onclick="logout()">خروج</button></span></header><div class="wrap"><div class="tabs"><button id="t1" onclick="setTab(\'orders\')">الطلبات</button><button id="t2" onclick="setTab(\'products\')">المنتجات</button></div><div id="main"></div></div>';
+ await refresh(true);
+ clearInterval(timer);timer=setInterval(function(){refresh();},30000);
+}
+function setTab(t){tab=t;draw();}
+async function refresh(first){
+ try{
+  var a=await api("/rest/v1/orders?select=*&order=created_at.desc&limit=200");
+  var b=await api("/rest/v1/products?select=*&order=id.asc");
+  if(!a.ok||!b.ok)throw 0;
+  orders=await a.json();products=await b.json();
+  var n=orders.length;
+  if(!first&&n>known){document.title="🔔 ("+(n-known)+") طلب جديد";}
+  known=n;
+  draw();
+ }catch(e){}
+}
+function draw(){
+ if(!$("main"))return;
+ $("t1").className=tab==="orders"?"on":"";$("t2").className=tab==="products"?"on":"";
+ var newc=orders.filter(function(o){return o.status==="new";}).length;
+ $("t1").textContent="الطلبات"+(newc?" ("+newc+" جديد)":"");
+ tab==="orders"?drawOrders():drawProducts();
+}
+function drawOrders(){
+ if(!orders.length){$("main").innerHTML='<p class="mut">لا توجد طلبات بعد.</p>';return;}
+ $("main").innerHTML=orders.map(function(o){
+  var items=(o.items||[]).map(function(i){return esc(i.name)+" × "+esc(i.qty);}).join("<br>");
+  var d=new Date(o.created_at).toLocaleString("ar-IQ");
+  var opts=Object.keys(STAT).map(function(k){return '<option value="'+k+'"'+(o.status===k?" selected":"")+'>'+STAT[k]+'</option>';}).join("");
+  return '<div class="card"><div class="top"><b>'+esc(o.code)+'</b><span class="badge '+(o.status==="new"?"new":"")+'">'+esc(STAT[o.status]||o.status)+'</span></div>'+
+  '<div class="it">👤 '+esc(o.customer_name)+' — 📞 <a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a><br>📍 '+esc(o.governorate)+'، '+esc(o.address)+'<br>🕒 '+esc(d)+'</div>'+
+  '<div class="it">'+items+'</div><div class="top"><span>المجموع: '+fmt(o.subtotal)+' + توصيل '+fmt(o.shipping)+'</span><b>الإجمالي (عند الاستلام): '+fmt(o.total)+'</b></div>'+
+  '<div class="f"><select onchange="setStatus('+o.id+',this.value)">'+opts+'</select><input placeholder="رقم الشحنة (شركة التوصيل)" value="'+esc(o.tracking_no||"")+'" onchange="setTrack('+o.id+',this.value)"></div></div>';
+ }).join("");
+}
+async function patch(table,id,body){
+ var r=await api("/rest/v1/"+table+"?id=eq."+id,{method:"PATCH",body:JSON.stringify(body),headers:{Prefer:"return=minimal"}});
+ if(!r.ok)alert("تعذّر الحفظ");return r.ok;
+}
+async function setStatus(id,v){if(await patch("orders",id,{status:v}))refresh();}
+async function setTrack(id,v){await patch("orders",id,{tracking_no:v.trim()||null});}
+function drawProducts(){
+ var h='<div class="card"><h3 style="margin-bottom:10px">إضافة منتج</h3><div class="f"><input id="pn" placeholder="اسم المنتج / الهاتف"><select id="pt" onchange="typeChg()"><option value="acc">إكسسوار</option><option value="phone">هاتف</option></select><select id="pc">'+CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("")+'</select><input id="pb" list="bl" placeholder="الماركة (مثل آيفون)" style="display:none"><datalist id="bl">'+BRANDS.map(function(b){return '<option value="'+esc(b)+'">';}).join("")+'</datalist><input id="pd" placeholder="مواصفات مختصرة (مثل 256GB - جديد)" style="grid-column:1/-1"><input id="pp" type="number" min="0" placeholder="السعر (د.ع)"><input id="pe" placeholder="إيموجي (مثل 📱)"><input id="pi" placeholder="رابط صورة https:// (اختياري)" style="grid-column:1/-1"></div><button class="btn" style="margin-top:10px;width:100%" onclick="addProduct()">+ إضافة</button><p class="err" id="pe2"></p></div><div class="card">';
+ h+=products.length?products.map(function(p){
+  return '<div class="pr"><span>'+esc(p.emoji||"📦")+' '+esc(p.name)+(p.brand?' <small class="mut">('+esc(p.brand)+')</small>':'')+(p.active?"":' <small class="mut">(مخفي)</small>')+'</span><input type="number" value="'+p.price+'" onchange="setPrice('+p.id+',this.value)"><button class="btn gr" onclick="toggle('+p.id+','+(!p.active)+')">'+(p.active?"إخفاء":"إظهار")+'</button><button class="btn red" onclick="delProduct('+p.id+')">حذف</button></div>';
+ }).join(""):'<p class="mut">لا توجد منتجات.</p>';
+ $("main").innerHTML=h+'</div>';
+}
+function typeChg(){var ph=$("pt").value==="phone";$("pc").style.display=ph?"none":"";$("pb").style.display=ph?"":"none";}
+async function addProduct(){
+ var ph=$("pt").value==="phone",br=$("pb").value.trim();
+ var n=$("pn").value.trim(),p=parseInt($("pp").value,10),img=$("pi").value.trim();
+ if(ph&&!br){$("pe2").textContent="اكتب ماركة الهاتف.";return;}
+ if(!n||isNaN(p)||p<0){$("pe2").textContent="أدخل اسم المنتج وسعرًا صحيحًا.";return;}
+ if(img&&!/^https:\/\//.test(img)){$("pe2").textContent="رابط الصورة يجب أن يبدأ بـ https://";return;}
+ var r=await api("/rest/v1/products",{method:"POST",body:JSON.stringify({name:n,category:ph?"هواتف":$("pc").value,brand:ph?br:null,description:$("pd").value.trim()||null,price:p,emoji:$("pe").value.trim()||"📦",image_url:img||null}),headers:{Prefer:"return=minimal"}});
+ if(r.ok)refresh();else $("pe2").textContent="تعذّرت الإضافة.";
+}
+async function setPrice(id,v){var p=parseInt(v,10);if(!isNaN(p)&&p>=0&&await patch("products",id,{price:p}))refresh();}
+async function toggle(id,a){if(await patch("products",id,{active:a}))refresh();}
+async function delProduct(id){
+ if(!confirm("حذف هذا المنتج نهائيًا؟"))return;
+ var r=await api("/rest/v1/products?id=eq."+id,{method:"DELETE",headers:{Prefer:"return=minimal"}});
+ if(r.ok)refresh();else alert("تعذّر الحذف");
+}
+S?start():login();
+</script>
+</body>
+</html>

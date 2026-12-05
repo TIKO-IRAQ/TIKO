@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تيكو Tiko | متجر الهواتف والإكسسوارات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#14161f;--mut:#6b7280;--pri:#4f46e5;--pri2:#7c3aed;--bd:#e5e7eb;--ok:#16a34a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#1a1d27;--text:#f3f4f6;--mut:#9ca3af;--pri:#818cf8;--pri2:#a78bfa;--bd:#2b3040;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Tajawal',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.logo{font-weight:800;font-size:20px;color:var(--pri)}
+button{font-family:inherit;cursor:pointer}
+.cartbtn{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:700;font-size:14px}
+.hero{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:36px 18px;text-align:center}
+.hero h1{font-size:26px;font-weight:800;margin-bottom:8px}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.badges span{background:rgba(255,255,255,.18);border-radius:20px;padding:6px 12px;font-size:13px}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+.secs{display:flex;gap:8px;margin-bottom:12px}.secs button{flex:1;border:2px solid var(--pri);background:var(--card);color:var(--pri);border-radius:14px;padding:12px;font-size:16px;font-weight:800}.secs button.on{background:var(--pri);color:#fff}
+.p .d{color:var(--mut);font-size:12px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.cats button{white-space:nowrap;border:1px solid var(--bd);background:var(--card);color:var(--text);border-radius:20px;padding:8px 14px;font-size:14px}
+.cats button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.search{width:100%;margin:12px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--text);font-family:inherit;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.p{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.ico{height:90px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:44px;overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover}
+.p h3{font-size:14px;font-weight:700;line-height:1.5}
+.p small{color:var(--mut);font-size:12px}
+.price{font-weight:800;color:var(--pri)}
+.p button{margin-top:auto;border:0;background:var(--pri);color:#fff;border-radius:10px;padding:9px;font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:10}
+.ov.show{display:block}
+.panel{position:absolute;top:0;bottom:0;left:0;width:min(420px,100%);background:var(--card);padding:16px;overflow-y:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.qty button{width:28px;height:28px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--text)}
+.qty span{margin:0 8px}
+.tot{display:flex;justify-content:space-between;font-weight:800;margin:14px 0;font-size:17px}
+input,textarea{width:100%;margin-bottom:10px;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--text);font-family:inherit;font-size:15px}
+.cod{border:1px dashed var(--ok);color:var(--ok);border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px}
+.go{width:100%;border:0;background:var(--ok);color:#fff;border-radius:12px;padding:13px;font-weight:700;font-size:16px}
+.go:disabled{opacity:.6}
+.x{float:left;background:none;border:0;color:var(--text);font-size:24px}
+.err{color:#dc2626;margin:8px 0;font-size:14px}
+.done{text-align:center;padding:30px 10px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px}
+</style>
+</head>
+<body>
+<header><div class="logo">📱 تيكو Tiko</div><button class="cartbtn" onclick="openCart()">السلة (<span id="cnt">0</span>)</button></header>
+<section class="hero"><h1>كل ما يحتاجه هاتفك في مكان واحد</h1><p>كفرات، لاصقات شاشة وإكسسوارات لجميع أنواع الآيفون</p>
+<div class="badges"><span>🚚 توصيل لجميع المحافظات</span><span>💵 الدفع عند الاستلام</span><span>✅ منتجات أصلية</span></div></section>
+<main class="wrap">
+<div class="secs"><button id="s1" class="on" onclick="setSec('acc')">🛍️ الإكسسوارات</button><button id="s2" onclick="setSec('phones')">📱 الهواتف</button></div>
+<div class="cats" id="cats"></div>
+<input class="search" id="q" placeholder="ابحث عن منتج أو موديل آيفون…" oninput="render()">
+<div class="grid" id="grid"><p style="grid-column:1/-1;text-align:center;color:var(--mut)">جارٍ التحميل…</p></div>
+</main>
+<footer>جميع الحقوق محفوظة © تيكو Tiko</footer>
+<div class="ov" id="ov" onclick="if(event.target===this)closeCart()"><div class="panel" id="panel"></div></div>
+
+<script>
+var SB_URL="https://vtojvpbdiqeyywuchpgl.supabase.co";
+var SB_KEY="sb_publishable_BxoatqAra36IpTLcIlyN5Q_khn0nAS9";
+var CUR="د.ع", SHIP=5000; // أجرة التوصيل يجب أن تطابق القيمة داخل دالة place_order في قاعدة البيانات
+var PRODUCTS=[], cat="الكل", sec="acc", cart={};
+try{cart=JSON.parse(localStorage.getItem("cart")||"{}");}catch(e){}
+function save(){try{localStorage.setItem("cart",JSON.stringify(cart));}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fmt(n){return Number(n).toLocaleString("ar-IQ")+" "+CUR;}
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},opt.headers||{});return fetch(SB_URL+path,opt);}
+async function load(){
+ try{
+  var r=await api("/rest/v1/products?select=id,name,category,brand,description,price,emoji,image_url&active=eq.true&order=id.asc");
+  if(!r.ok)throw 0;PRODUCTS=await r.json();
+  Object.keys(cart).forEach(function(k){if(!PRODUCTS.some(function(p){return p.id==k;}))delete cart[k];});save();
+  drawCats();render();
+ }catch(e){document.getElementById("grid").innerHTML='<p style="grid-column:1/-1;text-align:center;color:#dc2626">تعذّر تحميل المنتجات، حدّث الصفحة.</p>';}
+}
+function drawCats(){
+ var cs=["الكل"];
+ PRODUCTS.filter(inSec).forEach(function(p){var k=sec==="phones"?p.brand:p.category;if(k&&cs.indexOf(k)<0)cs.push(k);});
+ var el=document.getElementById("cats");el.innerHTML="";
+ cs.forEach(function(c){var b=document.createElement("button");b.textContent=c;if(c===cat)b.className="on";b.onclick=function(){cat=c;drawCats();render();};el.appendChild(b);});
+}
+function inSec(p){return sec==="phones"?p.category==="هواتف":p.category!=="هواتف";}
+function setSec(x){sec=x;cat="الكل";document.getElementById("s1").className=x==="acc"?"on":"";document.getElementById("s2").className=x==="phones"?"on":"";document.getElementById("q").placeholder=x==="phones"?"ابحث عن هاتف…":"ابحث عن منتج أو موديل آيفون…";drawCats();render();}
+function render(){
+ var q=document.getElementById("q").value.trim();
+ var list=PRODUCTS.filter(function(p){var k=sec==="phones"?p.brand:p.category;return inSec(p)&&(cat==="الكل"||k===cat)&&(!q||p.name.indexOf(q)>-1);});
+ document.getElementById("grid").innerHTML=list.length?list.map(function(p){
+  var img=p.image_url&&/^https:\/\//.test(p.image_url)?'<img src="'+esc(p.image_url)+'" alt="">':esc(p.emoji||"📦");
+  return '<div class="p"><div class="ico">'+img+'</div><h3>'+esc(p.name)+'</h3><small>'+esc(sec==='phones'?(p.brand||''):p.category)+'</small>'+(p.description?'<div class="d">'+esc(p.description)+'</div>':'')+'<div class="price">'+fmt(p.price)+'</div><button onclick="add('+p.id+')">أضف للسلة</button></div>';
+ }).join(""):'<p style="grid-column:1/-1;text-align:center;color:var(--mut)">لا توجد منتجات</p>';
+ var n=0;for(var k in cart)n+=cart[k];document.getElementById("cnt").textContent=n;
+}
+function add(id){cart[id]=(cart[id]||0)+1;save();render();openCart();}
+function chg(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();render();drawCart();}
+function sub(){var s=0;PRODUCTS.forEach(function(p){if(cart[p.id])s+=p.price*cart[p.id];});return s;}
+function openCart(){document.getElementById("ov").classList.add("show");drawCart();}
+function closeCart(){document.getElementById("ov").classList.remove("show");}
+function drawCart(){
+ var items=PRODUCTS.filter(function(p){return cart[p.id];});
+ var h='<button class="x" onclick="closeCart()">×</button><h2>سلة المشتريات</h2>';
+ if(!items.length){document.getElementById("panel").innerHTML=h+'<p style="margin-top:20px;color:var(--mut)">السلة فارغة</p>';return;}
+ h+=items.map(function(p){return '<div class="row"><div>'+esc(p.emoji||"📦")+' '+esc(p.name)+'<br><small>'+fmt(p.price)+'</small></div><div class="qty"><button onclick="chg('+p.id+',-1)">−</button><span>'+cart[p.id]+'</span><button onclick="chg('+p.id+',1)">+</button></div></div>';}).join("");
+ h+='<div class="row"><span>المجموع الفرعي</span><span>'+fmt(sub())+'</span></div><div class="row"><span>أجرة التوصيل</span><span>'+fmt(SHIP)+'</span></div>';
+ h+='<div class="tot"><span>الإجمالي</span><span>'+fmt(sub()+SHIP)+'</span></div>';
+ h+='<div class="cod">💵 الدفع عند الاستلام: تدفع المبلغ للمندوب عند وصول طلبك.</div>';
+ h+='<div id="er"></div><input id="nm" placeholder="الاسم الكامل" maxlength="100"><input id="ph" type="tel" placeholder="رقم الهاتف" maxlength="30"><input id="gv" placeholder="المحافظة / المدينة" maxlength="100"><textarea id="ad" rows="2" maxlength="500" placeholder="العنوان بالتفصيل (المنطقة، أقرب نقطة دالة)"></textarea>';
+ h+='<button class="go" id="gob" onclick="order()">تأكيد الطلب</button>';
+ document.getElementById("panel").innerHTML=h;
+}
+function v(i){return document.getElementById(i).value.trim();}
+async function order(){
+ var er=document.getElementById("er");er.innerHTML="";
+ if(v("nm").length<2||v("ph").length<7||v("gv").length<2||v("ad").length<4){er.innerHTML='<p class="err">يرجى تعبئة جميع الحقول بشكل صحيح.</p>';return;}
+ var b=document.getElementById("gob");b.disabled=true;b.textContent="جارٍ الإرسال…";
+ try{
+  var items=Object.keys(cart).map(function(k){return {id:+k,qty:cart[k]};});
+  var r=await api("/rest/v1/rpc/place_order",{method:"POST",body:JSON.stringify({p_name:v("nm"),p_phone:v("ph"),p_gov:v("gv"),p_address:v("ad"),p_items:items})});
+  if(!r.ok)throw 0;
+  var code=await r.json();
+  cart={};save();render();
+  document.getElementById("panel").innerHTML='<button class="x" onclick="closeCart()">×</button><div class="done"><div style="font-size:56px">✅</div><h2>تم استلام طلبك</h2><p style="margin:10px 0;color:var(--mut)">رقم الطلب: <b>'+esc(code)+'</b></p><p>سنتواصل معك على رقم هاتفك لتأكيد الطلب وتوصيله. الدفع عند الاستلام.</p></div>';
+ }catch(e){b.disabled=false;b.textContent="تأكيد الطلب";er.innerHTML='<p class="err">تعذّر إرسال الطلب. تحقق من الاتصال وحاول مرة أخرى.</p>';}
+}
+load();
+</script>
+</body>
+</html>
